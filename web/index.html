@@ -18,7 +18,7 @@
 <body>
   <h1>Mastermind analysis</h1>
   <p class="hint">
-    Drag colors from the circle onto the four slots (or tap a color, then a
+    Drag colors from the palette onto the four slots (or tap a color, then a
     slot), choose the response and press Add.
     ● (black): a peg with the right color at the right position;
     ○ (white): a peg with the right color at a wrong position.
@@ -31,29 +31,27 @@
   <section>
     <h2>Situations</h2>
     <button type="button" id="reset-button" title="new game">New</button>
-    <!-- the board (board.js): drag a color from the wheel onto a slot,
+    <!-- the board (board.js): drag a color from the palette onto a slot,
          or tap the color, then the slot; choose the response -->
     <div id="board">
-      <div id="wheel"></div>
-      <div>
-        <div id="slots-row">
-          <div id="slots"></div>
-          <!-- not needed: colors can be dragged out of the slots one by one
-          <button type="button" id="clear-button">Clear</button>
-          -->
-        </div>
-        <div id="response-row">
-          <label>Response
-            <select id="response-select"></select>   <!-- filled by board.js -->
-          </label>
-        </div>
-        <form id="add-form">
-          <input id="situation-input" placeholder="aabb:10" size="10" autocomplete="off">
-          <button type="submit">Add</button>
-          <button type="button" id="undo-button">Undo</button>
-        </form>
+      <div id="palette"></div>   <!-- the six colors, 2 columns x 3 rows -->
+      <div id="slots-row">
+        <div id="slots"></div>
+        <!-- not needed: colors can be dragged out of the slots one by one
+        <button type="button" id="clear-button">Clear</button>
+        -->
       </div>
     </div>
+    <div id="response-row">
+      <label>Response
+        <select id="response-select"></select>   <!-- filled by board.js -->
+      </label>
+    </div>
+    <form id="add-form">
+      <input id="situation-input" placeholder="aabb:10" size="10" autocomplete="off">
+      <button type="submit">Add</button>
+      <button type="button" id="undo-button">Undo</button>
+    </form>
     <ol id="situation-list"></ol>
     <p id="message"></p>
     <p id="status"></p>

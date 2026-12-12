@@ -1,7 +1,7 @@
-// The board of the page: the six colors in a circle (the "wheel") and the
+// The board of the page: the six colors (the "palette", 2 x 3) and the
 // four slots of the guess. A color is put into a slot in two ways:
-//   - drag it from the wheel onto a slot (mouse or finger), or
-//   - tap (click) it in the wheel, then tap the slot.
+//   - drag it from the palette onto a slot (mouse or finger), or
+//   - tap (click) it in the palette, then tap the slot.
 // A color in a slot can be dragged onto another slot (it moves there) or
 // out of the board (the slot is empty again). A tap on a filled slot with
 // no color chosen empties the slot, too.
@@ -25,7 +25,7 @@ const DRAG_DISTANCE = 5;
 let chosen = "";   // color chosen by a tap, "" = none
 
 // While the pointer is pressed: what is going on. null = nothing.
-//   source   the element pressed: a peg in the wheel or a slot
+//   source   the element pressed: a peg in the palette or a slot
 //   letter   its color ("" for an empty slot)
 //   startX, startY   where the press started
 //   peg      the peg that follows the pointer (null until it moves)
@@ -34,30 +34,20 @@ let press = null;
 // ---------------------------------------------------------------------------
 // Building the board
 
-// Puts the six colors on a circle. Color i sits at the angle i * 60 degrees,
-// starting at the top and going clockwise. With the angle w, a point on a
-// circle with radius r around the center (cx, cy) is
-//   x = cx + r * sin(w),  y = cy - r * cos(w)
-// (y grows downward on the screen, hence the minus).
-// All lengths are in percent of the size of the wheel (a square, see
-// style.css), so the circle fits at every size.
-function buildWheel() {
-  const wheel = document.getElementById("wheel");
-  const peg = 26;               // diameter of a peg: 26 % of the wheel
-  const r = (100 - peg) / 2;    // radius of the circle of the centers
+// Puts the six colors into the palette. The palette is a grid of 2 columns
+// and 3 rows (style.css): the colors fill it row by row,
+//   white  yellow
+//   red    green
+//   blue   black
+function buildPalette() {
+  const palette = document.getElementById("palette");
   for (let i = 0; i < LETTERS.length; i++) {
-    const w = i * 60 * Math.PI / 180;   // degrees -> radians
-    const x = 50 + r * Math.sin(w);
-    const y = 50 - r * Math.cos(w);
     const span = pegSpan(LETTERS[i]);   // pegSpan: see app.js
+    span.classList.add("big");
     span.title = COLOR_NAMES[i] + " (" + LETTERS[i] + ")";
     span.dataset.letter = LETTERS[i];
-    span.style.left = (x - peg / 2) + "%";
-    span.style.top = (y - peg / 2) + "%";
-    span.style.width = peg + "%";
-    span.style.height = peg + "%";
     span.onpointerdown = pointerDown;
-    wheel.appendChild(span);
+    palette.appendChild(span);
   }
 }
 
@@ -74,9 +64,9 @@ function buildSlots() {
 }
 
 // ---------------------------------------------------------------------------
-// Pressing, dragging, releasing (for the wheel and the slots)
+// Pressing, dragging, releasing (for the palette and the slots)
 
-// The pointer goes down on a peg of the wheel or on a slot.
+// The pointer goes down on a peg of the palette or on a slot.
 function pointerDown(event) {
   event.preventDefault();   // no text selection, no scrolling
   const source = event.currentTarget;
@@ -145,7 +135,7 @@ function pointerUp(event) {
     // empty the slot.
     setSlot(source, chosen);
   } else {
-    // A tap on the wheel: choose this color (a second tap: unchoose).
+    // A tap on the palette: choose this color (a second tap: unchoose).
     choose(chosen === press.letter ? "" : press.letter);
   }
   press = null;
@@ -157,10 +147,10 @@ function distance(event) {
   return Math.abs(event.clientX - press.startX) + Math.abs(event.clientY - press.startY);
 }
 
-// Marks the color `letter` in the wheel as chosen ("" = none).
+// Marks the color `letter` in the palette as chosen ("" = none).
 function choose(letter) {
   chosen = letter;
-  const pegs = document.getElementById("wheel").children;
+  const pegs = document.getElementById("palette").children;
   for (let i = 0; i < pegs.length; i++) {
     pegs[i].classList.toggle("chosen", pegs[i].dataset.letter === letter);
   }
@@ -257,7 +247,7 @@ function boardChanged() {
   }
 }
 
-buildWheel();
+buildPalette();
 buildSlots();
 buildResponses();
 // The button "Clear" is not on the page any more (see index.html); the

@@ -97,6 +97,12 @@ async function showResult(path, extra, show) {
     const data = await askServer(path, situations, extra);
     result.textContent = "";
     show(data, result);
+    // Scroll down a bit, so you see that the click did something: half
+    // the way that would bring the buttons to the top of the window.
+    // (getBoundingClientRect().top: distance of the buttons from the top
+    // of the window; "smooth": the page glides instead of jumping.)
+    const top = document.getElementById("analysis-buttons").getBoundingClientRect().top;
+    window.scrollBy({ top: top / 2, behavior: "smooth" });
   } catch (error) {
     result.textContent = "";
     showMessage(error.message);
@@ -117,7 +123,15 @@ function showCodes(data, result) {
 // input field, so only the response is missing.
 function showRanking(data, result) {
   const table = document.createElement("table");
-  addRow(table, "th", ["rank", "guess", "avg guesses", "max", "candidate", "equivalent"]);
+  table.className = "ranking";
+  // Short headings, so the table fits on a phone; the full name shows
+  // as a tooltip.
+  const header = addRow(table, "th", ["#", "guess", "Ø guesses", "max", "cand.", "equiv."]);
+  const titles = ["rank", "guess", "average number of guesses", "most guesses",
+                  "candidate", "equivalent guesses"];
+  for (let i = 0; i < titles.length; i++) {
+    header.children[i].title = titles[i];
+  }
   for (let i = 0; i < data.ranking.length; i++) {
     const entry = data.ranking[i];
     const row = addRow(table, "td", [
@@ -146,8 +160,8 @@ function showRanking(data, result) {
   const note = document.createElement("p");
   note.className = "hint";
   note.textContent =
-    "avg guesses: expected number of guesses for the whole game; max: worst case; " +
-    "candidate: the guess can be the secret; equivalent: other codes that are just as good (by symmetry)." +
+    "Ø guesses: expected number of guesses for the whole game (Ø = average); max: worst case; " +
+    "cand.: the guess can be the secret; equiv.: other codes that are just as good (by symmetry)." +
     (data.more > 0 ? " " + data.more + " more guesses not shown." : "");
   result.appendChild(note);
 }

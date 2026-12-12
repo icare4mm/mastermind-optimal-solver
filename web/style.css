@@ -49,7 +49,7 @@ span.code {
 
 /* Buttons of the same width: the small ones at the board, the larger
    ones of the analysis (one per row) */
-#board button, #reset-button {
+#add-form button, #reset-button {
   width: 5em;
 }
 #analysis-buttons div {
@@ -59,22 +59,22 @@ span.code {
   width: 11em;
 }
 
-/* The board (board.js): the wheel of colors and the four slots */
-#board {                       /* wheel above the slots: fits on a phone */
+/* The board (board.js): the palette of colors, the four slots to the right */
+#board {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.2em;
+  align-items: center;
+  gap: 3em;                    /* space between the palette and the slots */
   margin: 1em 0;
 }
-#wheel {
-  position: relative;          /* the pegs are placed inside it (left, top) */
-  width: 9em;
-  height: 9em;
+#palette {                     /* a grid: 2 columns, the rows follow */
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.3em;                  /* space between the colors */
+  padding: 0.4em;
+  border: 1px solid #999;      /* a thin gray frame ... */
+  border-radius: 0.5em;        /* ... with slightly rounded corners */
 }
-#wheel .peg {
-  position: absolute;
-  margin: 0;
+#palette .peg {
   cursor: grab;
   touch-action: none;          /* a finger on a peg drags, does not scroll */
 }
@@ -82,6 +82,8 @@ span.code {
   display: flex;
   align-items: center;
   gap: 1.5em;
+}
+#response-row {
   margin-bottom: 0.8em;
 }
 #slots {
@@ -167,6 +169,13 @@ th, td {
 }
 td.code {
   text-align: left;
+}
+/* On a narrow screen (a phone, at most 30em = 480 pixels wide): less space
+   between the columns of the ranking, so the table fits. */
+@media (max-width: 30em) {
+  .ranking th, .ranking td {
+    padding: 0.2em 0.35em;
+  }
 }
 td.code a {
   cursor: pointer;
