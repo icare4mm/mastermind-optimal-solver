@@ -2,34 +2,43 @@
 <!--
   Web page for the Mastermind analysis. The server (src/server.rs) delivers
   this page, style.css and app.js; app.js asks the server's REST interface
-  (/api/state, /api/tree, /api/rank) and shows the answers.
+  (/api/state, /api/tree, /api/rank, /api/export) and shows the answers.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <!-- on phones: use the width of the screen, do not zoom out -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mastermind analysis</title>
+  <title>Mastermind Game Analyzer</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
   <script src="board.js" defer></script>
 </head>
 <body>
-  <h1>Mastermind analysis</h1>
-  <p class="hint">
-    Drag colors from the palette onto the four slots (or tap a color, then a
-    slot), choose the response and press Add.
-    ● (black): a peg with the right color at the right position;
-    ○ (white): a peg with the right color at a wrong position.
-    The field shows the situation as text, e.g. <code>aabb:10</code>
-    (a = white, b = yellow, c = red, d = green, e = blue, f = black);
-    you can also type it there.
-  </p>
+  <h1>Mastermind Game Analyzer</h1>
 
-  <!-- 1. Situations -->
+  <!-- 1. Description -->
   <section>
-    <h2>Situations</h2>
+    <h2>Description</h2>
+    <p class="hint">
+      Drag colors from the palette onto the four slots (or tap a color, then a
+      slot), choose the response and press Add.
+      ● (black): a peg with the right color at the right position;
+      ○ (white): a peg with the right color at a wrong position.
+      The field shows the situation as text, e.g. <code>aabb:10</code>
+      (a = white, b = yellow, c = red, d = green, e = blue, f = black);
+      you can also type it there.
+    </p>
+    <!-- a separate page with more information (info.html) -->
+    <button type="button" id="info-button">More information</button>
+  </section>
+
+  <hr>
+
+  <!-- 2. Build situations -->
+  <section>
+    <h2>Build Situations</h2>
     <button type="button" id="reset-button" title="new game">New</button>
     <!-- the board (board.js): drag a color from the palette onto a slot,
          or tap the color, then the slot; choose the response -->
@@ -46,6 +55,7 @@
       <label>Response
         <select id="response-select"></select>   <!-- filled by board.js -->
       </label>
+      <span id="response-pegs"></span>           <!-- filled by board.js -->
     </div>
     <form id="add-form">
       <input id="situation-input" placeholder="aabb:10" size="10" autocomplete="off">
@@ -57,9 +67,11 @@
     <p id="status"></p>
   </section>
 
-  <!-- 2. Analysis -->
+  <hr>
+
+  <!-- 3. Analyze situation -->
   <section>
-    <h2>Analysis</h2>
+    <h2>Analyze Situation</h2>
     <div id="analysis-buttons">
       <div><button type="button" id="codes-button">Show valid codes</button></div>
       <div>
@@ -72,6 +84,22 @@
       <div><button type="button" id="tree-button">Show optimal tree</button></div>
     </div>
     <div id="result"></div>
+  </section>
+
+  <hr>
+
+  <!-- 4. Export: the optimal tree from the current situation as a file -->
+  <section>
+    <h2>Export</h2>
+    <p class="hint">
+      The optimal tree from the current situation as a file:
+      YAML (for other programs) or a table (as printed by the program).
+    </p>
+    <div id="export-buttons">
+      <button type="button" id="yaml-button">Download YAML</button>
+      <button type="button" id="table-button">Download table</button>
+    </div>
+    <p id="export-message"></p>
   </section>
 </body>
 </html>

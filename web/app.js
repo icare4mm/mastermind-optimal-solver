@@ -281,6 +281,45 @@ function followLink(path) {
 }
 
 // ---------------------------------------------------------------------------
+// Export
+
+// Downloads the optimal tree from the current situation as a file.
+// `format` is "yaml" or "table", `extension` the end of the file name.
+// The file name tells the situations, e.g. "mastermind-aabb10-abcd12.yaml"
+// ("mastermind-start.yaml" at the start of the game).
+//
+// How a page starts a download: the text from the server becomes a Blob
+// (a file in the memory of the browser) with an address of its own
+// (URL.createObjectURL). A link to this address with the attribute
+// `download` saves the file instead of showing it; the page clicks this
+// link itself. Then the address is given free again.
+async function download(format, extension) {
+  const message = document.getElementById("export-message");
+  message.textContent = "computing ...";
+  const url = "/api/export?s=" + encodeURIComponent(situations.join(",")) + "&format=" + format;
+  try {
+    const response = await fetch(url);
+    const text = await response.text();
+    if (!response.ok) {
+      throw new Error(JSON.parse(text).error);   // errors come as JSON
+    }
+    let name = "mastermind-start";
+    if (situations.length > 0) {
+      name = "mastermind-" + situations.join("-").replaceAll(":", "");
+    }
+    const blob = new Blob([text], { type: "text/plain" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name + extension;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    message.textContent = "";
+  } catch (error) {
+    message.textContent = "Error: " + error.message;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Start: connect the buttons, read the situations from the address.
 
 document.getElementById("add-form").onsubmit = function (event) {
@@ -312,6 +351,15 @@ document.getElementById("rank-button").onclick = function () {
 };
 document.getElementById("tree-button").onclick = function () {
   showResult("/api/tree", "", showTree);
+};
+document.getElementById("info-button").onclick = function () {
+  location.href = "info.html";   // open the page with more information
+};
+document.getElementById("yaml-button").onclick = function () {
+  download("yaml", ".yaml");
+};
+document.getElementById("table-button").onclick = function () {
+  download("table", ".txt");
 };
 
 let start = [];

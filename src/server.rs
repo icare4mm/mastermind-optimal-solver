@@ -10,7 +10,9 @@
 //   GET /api/state?s=aabb:10,abcd:12   the codes that are still possible
 //   GET /api/tree?s=aabb:10            the optimal tree from here
 //   GET /api/rank?s=aabb:10&n=20       the best next guesses ("n=all": all)
-// Every answer is JSON. If the situations are invalid or contradict each
+//   GET /api/export?s=aabb:10&format=yaml   the optimal tree as text, in the
+//                                            format of -y (or table: no -y)
+// Every answer is JSON (the export: plain text). If the situations are invalid or contradict each
 // other, the answer has status 400 and the form {"error": "message"}.
 //
 // The JSON text is built by hand with format!, so you can see exactly
@@ -23,7 +25,7 @@
 // computed when the server starts.
 
 use crate::evaluation::pegs_of;
-use crate::output::code_text;
+use crate::output::{code_text, table, yaml};
 use crate::situation;
 use crate::situation::{Situation, situation_text};
 use crate::solution::{Child, Node, Solver};
@@ -40,11 +42,14 @@ const STYLE_CSS: &str = include_str!("../web/style.css");
 const APP_JS: &str = include_str!("../web/app.js");
 const BOARD_JS: &str = include_str!("../web/board.js");
 const FAVICON_SVG: &str = include_str!("../web/favicon.svg");
+const INFO_HTML: &str = include_str!("../web/info.html");
 
 const HELP: &str = "Mastermind analysis server. Endpoints:
   /api/state?s=aabb:10,abcd:12   the codes that are still possible
   /api/tree?s=aabb:10            the optimal tree from here
   /api/rank?s=aabb:10&n=20       the best next guesses (n=all for all)
+  /api/export?s=aabb:10&format=yaml   the optimal tree as YAML text
+  /api/export?s=aabb:10&format=table  the optimal tree as table text
 ";
 
 /// Most answers kept in the cache. When it is full, it is emptied (simple,
@@ -142,6 +147,7 @@ fn handle(solver: &Solver, first: char, url: &str, cache: &mut HashMap<String, A
     }
     let situations_text = parameter(query, "s");
     let count_text = parameter(query, "n");
+    let format_text = parameter(query, "format");
 
     // The files of the web page, and a short help.
     match path {
@@ -150,10 +156,11 @@ fn handle(solver: &Solver, first: char, url: &str, cache: &mut HashMap<String, A
         "/app.js" => return file_answer("text/javascript; charset=utf-8", APP_JS),
         "/board.js" => return file_answer("text/javascript; charset=utf-8", BOARD_JS),
         "/favicon.svg" => return file_answer("image/svg+xml", FAVICON_SVG),
+        "/info.html" => return file_answer("text/html; charset=utf-8", INFO_HTML),
         "/api" => return file_answer("text/plain; charset=utf-8", HELP),
         _ => {}
     }
-    if path != "/api/state" && path != "/api/tree" && path != "/api/rank" {
+    if path != "/api/state" && path != "/api/tree" && path != "/api/rank" && path != "/api/export" {
         return error_answer(404, &format!("unknown path {}", path));
     }
 
@@ -172,25 +179,60 @@ fn handle(solver: &Solver, first: char, url: &str, cache: &mut HashMap<String, A
         return json_answer(state_json(&situations, &candidates, first));
     }
 
-    // Tree and ranking: from the cache if they were computed before.
-    let key = cache_key(path, &situations, &count_text, first);
+    // The extra parameter of the request: "&n=20" for the ranking,
+    // "&format=yaml" or "&format=table" for the export.
+    let mut option = String::new();
+    if path == "/api/rank" {
+        option = format!("&n={}", count_text);
+    }
+    if path == "/api/export" {
+        if format_text != "yaml" && format_text != "table" {
+            return error_answer(400, "format must be yaml or table");
+        }
+        option = format!("&format={}", format_text);
+    }
+
+    // Tree, ranking, export: from the cache if they were computed before.
+    let key = cache_key(path, &situations, &option, first);
     if let Some(answer) = cache.get(&key) {
         return answer.clone();
     }
-    let answer = compute(solver, first, path, &situations, &candidates, &count_text);
-    if answer.status == 200 {
-        if cache.len() >= CACHE_MAX {
-            cache.clear();
-        }
-        cache.insert(key, answer.clone());
+    if cache.len() + 3 > CACHE_MAX {
+        cache.clear();
     }
-    answer
+
+    // The ranking.
+    if path == "/api/rank" {
+        let answer = compute_rank(solver, first, &situations, &candidates, &count_text);
+        if answer.status == 200 {
+            cache.insert(key, answer.clone());
+        }
+        return answer;
+    }
+
+    // The tree (/api/tree) and the export (/api/export) need the same
+    // tree: it is computed once, and all three answers (JSON, YAML, table)
+    // go into the cache.
+    let root = match solver.solve_from(situations.len(), &candidates) {
+        Some(root) => root,
+        None => {
+            let message = format!("no tree finds all codes within {} guesses", solver.depth_max);
+            return error_answer(400, &message);
+        }
+    };
+    let tree_key = cache_key("/api/tree", &situations, "", first);
+    let yaml_key = cache_key("/api/export", &situations, "&format=yaml", first);
+    let table_key = cache_key("/api/export", &situations, "&format=table", first);
+    cache.insert(tree_key, tree_answer(solver, first, &root, &candidates));
+    cache.insert(yaml_key, file_answer("text/plain; charset=utf-8", &yaml(&root, first)));
+    cache.insert(table_key, file_answer("text/plain; charset=utf-8", &table(&root, first)));
+    cache.get(&key).unwrap().clone()
 }
 
 /// The key of an answer in the cache: the path and the parameters in a
 /// fixed notation, e.g. "/api/rank?s=aabb:10,abcd:12&n=20". So
 /// "s=aabb:10, abcd:12" and "s=aabb%3A10,abcd:12" find the same answer.
-fn cache_key(path: &str, situations: &Vec<Situation>, count_text: &str, first: char) -> String {
+fn cache_key(path: &str, situations: &Vec<Situation>, option: &str, first: char) -> String {
     let mut key = format!("{}?s=", path);
     for i in 0..situations.len() {
         if i > 0 {
@@ -198,53 +240,41 @@ fn cache_key(path: &str, situations: &Vec<Situation>, count_text: &str, first: c
         }
         key.push_str(&situation_text(&situations[i], first));
     }
-    if path == "/api/rank" {
-        key.push_str(&format!("&n={}", count_text));
-    }
+    key.push_str(option);
     key
 }
 
-/// Computes the tree (path "/api/tree") or the ranking ("/api/rank").
-/// This is the part that takes time.
-fn compute(
+/// The tree as JSON (path "/api/tree").
+fn tree_answer(solver: &Solver, first: char, root: &Node, candidates: &Vec<usize>) -> Answer {
+    let (_, summary) = verify(&solver.evaluation, root, candidates, solver.depth_max);
+    let mut tree = String::new();
+    node_json(root, first, &mut tree);
+    json_answer(format!(
+        "{{\"count\":{},\"summary\":{},\"tree\":{}}}",
+        candidates.len(),
+        json_string(&summary),
+        tree
+    ))
+}
+
+/// Computes the ranking (path "/api/rank"). This takes time.
+fn compute_rank(
     solver: &Solver,
     first: char,
-    path: &str,
     situations: &Vec<Situation>,
     candidates: &Vec<usize>,
     count_text: &str,
 ) -> Answer {
-    if path == "/api/tree" {
-        match solver.solve_from(situations.len(), candidates) {
-            Some(root) => {
-                let (_, summary) = verify(&solver.evaluation, &root, candidates, solver.depth_max);
-                let mut tree = String::new();
-                node_json(&root, first, &mut tree);
-                json_answer(format!(
-                    "{{\"count\":{},\"summary\":{},\"tree\":{}}}",
-                    candidates.len(),
-                    json_string(&summary),
-                    tree
-                ))
-            }
-            None => {
-                let message = format!("no tree finds all codes within {} guesses", solver.depth_max);
-                error_answer(400, &message)
-            }
+    let mut count = 20;
+    if count_text == "all" {
+        count = usize::MAX;
+    } else if !count_text.is_empty() {
+        match count_text.parse() {
+            Ok(n) => count = n,
+            Err(_) => return error_answer(400, "n must be a number or all"),
         }
-    } else {
-        // /api/rank
-        let mut count = 20;
-        if count_text == "all" {
-            count = usize::MAX;
-        } else if !count_text.is_empty() {
-            match count_text.parse() {
-                Ok(n) => count = n,
-                Err(_) => return error_answer(400, "n must be a number or all"),
-            }
-        }
-        json_answer(rank_json(solver, situations.len(), candidates, count, first))
     }
+    json_answer(rank_json(solver, situations.len(), candidates, count, first))
 }
 
 /// A JSON answer with status 200 (OK).
@@ -498,9 +528,15 @@ mod tests {
         assert_eq!(handle(&solver, 'a', "/api/state?s=abcd:31", &mut cache).status, 400);
         assert_eq!(handle(&solver, 'a', "/nothing", &mut cache).status, 404);
         let page = handle(&solver, 'a', "/", &mut cache);
-        assert!(page.body.contains("<title>Mastermind analysis</title>"));
+        assert!(page.body.contains("<title>Mastermind Game Analyzer</title>"));
+        assert!(handle(&solver, 'a', "/info.html", &mut cache).body.contains("<h1>"));
         assert!(handle(&solver, 'a', "/app.js", &mut cache).content_type.starts_with("text/javascript"));
-        assert!(handle(&solver, 'a', "/board.js", &mut cache).body.contains("function buildWheel"));
+        assert!(handle(&solver, 'a', "/board.js", &mut cache).body.contains("function buildPalette"));
+        let yaml = handle(&solver, 'a', "/api/export?s=aabb:10,abcd:12&format=yaml", &mut cache);
+        assert!(yaml.body.starts_with("---\n- acde\n"), "{}", yaml.body);
+        let table = handle(&solver, 'a', "/api/export?s=aabb:10,abcd:12&format=table", &mut cache);
+        assert!(table.body.starts_with("           ---- O---"), "{}", table.body);
+        assert_eq!(handle(&solver, 'a', "/api/export?s=&format=pdf", &mut cache).status, 400);
         let icon = handle(&solver, 'a', "/favicon.svg", &mut cache);
         assert_eq!(icon.content_type, "image/svg+xml");
         assert!(icon.body.starts_with("<svg"));
@@ -519,13 +555,15 @@ mod tests {
         // the same situations in another notation: one entry, same answer
         let first = handle(&solver, 'a', "/api/tree?s=aabb:10,abcd:12", &mut cache);
         let second = handle(&solver, 'a', "/api/tree?s=aabb%3A10,%20abcd:12", &mut cache);
-        assert_eq!(cache.len(), 1);
+        // (one tree gives three entries: JSON, YAML, table)
+        assert_eq!(cache.len(), 3);
         assert_eq!(first.body, second.body);
         assert!(cache.contains_key("/api/tree?s=aabb:10,abcd:12"));
+        assert!(cache.contains_key("/api/export?s=aabb:10,abcd:12&format=yaml"));
         // the ranking: one entry for each n
         handle(&solver, 'a', "/api/rank?s=aabb:10,abcd:12&n=5", &mut cache);
         handle(&solver, 'a', "/api/rank?s=aabb:10,abcd:12&n=all", &mut cache);
-        assert_eq!(cache.len(), 3);
+        assert_eq!(cache.len(), 5);
         assert!(cache.contains_key("/api/rank?s=aabb:10,abcd:12&n=all"));
     }
 }

@@ -55,8 +55,11 @@ span.code {
 #analysis-buttons div {
   margin-bottom: 0.5em;
 }
-#analysis-buttons button {
+#analysis-buttons button, #export-buttons button, #info-button {
   width: 11em;
+}
+#export-buttons button {
+  margin: 0 0.5em 0.5em 0;
 }
 
 /* The board (board.js): the palette of colors, the four slots to the right */
@@ -90,8 +93,16 @@ span.code {
   display: flex;
   gap: 0.5em;
 }
-#response-select {             /* larger, so the circles ●○ are easy to see */
-  font-size: 1.25em;
+#response-pegs {               /* the response as small pegs, 2 x 2 as on a board */
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2em;
+}
+#response-pegs .peg, #response-pegs .slot {
+  width: 0.8em;
+  height: 0.8em;
+  margin: 0;
+  cursor: default;
 }
 .peg.big, .slot {
   width: 2.2em;
@@ -138,9 +149,10 @@ input::placeholder {
   color: #555;
 }
 
-section {
-  border-top: 1px solid #ccc;
-  margin-top: 1em;
+hr {                           /* the line between the sections */
+  border: 0;
+  border-top: 1px solid #999;
+  margin: 1.5em 0 0 0;
 }
 
 #message {

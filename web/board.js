@@ -205,7 +205,7 @@ function buildResponses() {
       }
       const option = document.createElement("option");
       option.value = "" + x + o;
-      option.textContent = x + "" + o + "  " + responsePegs(x, o);
+      option.textContent = responsePegs(x, o);
       select.appendChild(option);
     }
   }
@@ -245,11 +245,34 @@ function boardChanged() {
   } else {
     input.value = "";
   }
+  showResponsePegs();
+}
+
+// Shows the chosen response next to the list as 4 small pegs, 2 x 2:
+// first the black ones, then the white ones, then empty holes.
+function showResponsePegs() {
+  const value = document.getElementById("response-select").value;
+  const x = Number(value[0]);
+  const o = Number(value[1]);
+  const box = document.getElementById("response-pegs");
+  box.textContent = "";
+  for (let i = 0; i < 4; i++) {
+    const peg = document.createElement("span");
+    if (i < x) {
+      peg.className = "peg color-f";
+    } else if (i < x + o) {
+      peg.className = "peg color-a";
+    } else {
+      peg.className = "slot";
+    }
+    box.appendChild(peg);
+  }
 }
 
 buildPalette();
 buildSlots();
 buildResponses();
+showResponsePegs();
 // The button "Clear" is not on the page any more (see index.html); the
 // board is still cleared after Add (clearBoard, called in app.js).
 // document.getElementById("clear-button").onclick = clearBoard;

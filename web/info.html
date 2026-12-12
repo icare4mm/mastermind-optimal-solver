@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!--
+  More information about the Mastermind Game Analyzer. The button
+  "More information" of index.html leads here. The server (src/server.rs)
+  delivers it as /info.html.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mastermind Game Analyzer – More information</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>More information</h1>
+  <!-- history.back(): like the back button of the browser, so the
+       situations of the analyzer are kept (the link without JavaScript
+       opens the analyzer at the start of the game) -->
+  <p><a href="./" onclick="history.back(); return false;">← back to the analyzer</a></p>
+
+  <section>
+    <h2>The game</h2>
+    <p>
+      Mastermind is a game for two players. One player chooses a secret code
+      of four pegs from six colors; a color may appear more than once, so
+      there are 6 × 6 × 6 × 6 = 1296 codes. The other player guesses. After
+      every guess the response tells how many pegs have the right color at
+      the right position (● black) and how many have the right color at a
+      wrong position (○ white).
+    </p>
+  </section>
+
+  <section>
+    <h2>The analyzer</h2>
+    <p>
+      For every situation (the guesses so far and their responses) the
+      analyzer shows the codes that are still possible, ranks the next
+      guesses, and computes the optimal strategy: the tree of guesses that
+      finds the secret code with the fewest guesses on average. From the
+      start of the game this takes 4.3403 guesses on average (5625 guesses
+      for all 1296 codes).
+    </p>
+  </section>
+
+  <section>
+    <h2>Source code</h2>
+    <p>
+      The program is written in Rust and is free software (GPL-3.0):
+      <a href="https://github.com/icare4mm/mastermind-optimal-solver">github.com/icare4mm/mastermind-optimal-solver</a>.
+    </p>
+  </section>
+</body>
+</html>
