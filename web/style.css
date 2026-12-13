@@ -138,10 +138,34 @@ span.code {
   height: 1.1em;
   margin: 0;
 }
-.peg.key {                     /* ... and flatter: only a weak highlight */
-  background-image:
-    radial-gradient(circle at 68% 30%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 40%);
-  box-shadow: -1px 1px 1px rgba(0, 0, 0, 0.25);
+/* The response pegs, as in the original game: a flat top with a small
+   dent in the middle. The peg itself stays flat (no highlight); the dent
+   is drawn by "::after", an extra element the browser puts inside the
+   peg: a smaller circle in the middle, so a flat ring is left around it.
+   The light comes from the upper right, as for the other pegs, but in a
+   dent it falls the other way: the inner wall at the upper right lies in
+   the shadow, the inner wall at the lower left catches the light.
+   "inset" box shadows are drawn inside: an offset of (-x, +y) puts the
+   dark one at the top and right, (+x, -y) the light one at the bottom
+   and left. */
+.peg.key, .slot.peg.key, .key-pegs .peg {
+  background-image: none;
+  box-shadow: -1px 1px 1px rgba(0, 0, 0, 0.3);   /* its shadow on the board */
+}
+.peg.key, .key-pegs .peg {
+  position: relative;          /* the dent is placed relative to the peg */
+}
+.peg.key::after, .key-pegs .peg::after {
+  content: "";                 /* without content, ::after is not drawn */
+  position: absolute;
+  left: 15%;                   /* a circle of 70 % of the size, in the middle */
+  top: 15%;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  box-shadow:
+    inset -1px 1px 2px rgba(0, 0, 0, 0.45),
+    inset 1px -1px 1px rgba(255, 255, 255, 0.35);
 }
 .slot {                        /* an empty slot: a hole */
   display: inline-block;
@@ -154,9 +178,6 @@ span.code {
 }
 .slot.peg {                    /* a filled slot: looks like the other pegs */
   box-shadow: -1px 1px 2px rgba(0, 0, 0, 0.35);
-}
-.slot.peg.key {
-  box-shadow: -1px 1px 1px rgba(0, 0, 0, 0.25);
 }
 .peg.chosen {                  /* the color chosen by a tap */
   outline: 3px solid #333;
@@ -221,6 +242,11 @@ span.code {
   width: 0.7em;
   height: 0.7em;
   margin: 0;
+}
+.key-pegs .peg::after {        /* the dent (see .peg.key), finer: small pegs */
+  box-shadow:
+    inset -1px 1px 1px rgba(0, 0, 0, 0.45),
+    inset 1px -1px 1px rgba(255, 255, 255, 0.3);
 }
 .hole {                        /* an empty hole in the wood */
   display: inline-block;
