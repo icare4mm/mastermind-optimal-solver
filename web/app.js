@@ -31,13 +31,8 @@ async function askServer(path, list, extra) {
 // ---------------------------------------------------------------------------
 // Situations
 
-// Adds a situation after the server has checked it.
+// Adds a situation (e.g. "acde:12") after the server has checked it.
 async function addSituation(text) {
-  text = text.trim();
-  if (text === "") {
-    showMessage("Put a guess on the board first (or type a situation, e.g. aabb:10).");
-    return;
-  }
   const newList = situations.concat([text]);
   try {
     await askServer("/api/state", newList, "");
@@ -46,14 +41,30 @@ async function addSituation(text) {
     return;
   }
   setSituations(newList);
-  clearBoard();   // empties the board and the input field (board.js)
+  clearBoard();   // empties the board (board.js)
+}
+
+// Enables a button only if it has something to do (disabled buttons are
+// gray and cannot be pressed):
+//   Add   a code is on the board (all 4 slots filled) with a possible
+//         response,
+//   Undo  there is a situation to take back,
+//   New   there is a situation, or something on the board.
+// Called when the situations or the board change.
+function updateButtons() {
+  const boardEmpty = boardText() === "____:00";   // board.js
+  document.getElementById("add-button").disabled = !boardReady();
+  document.getElementById("undo-button").disabled = situations.length === 0;
+  document.getElementById("reset-button").disabled =
+    situations.length === 0 && boardEmpty;
 }
 
 // Replaces the situations and shows the new state.
 async function setSituations(list) {
   situations = list;
   location.hash = "s=" + situations.join(",");
-  showMessage("");
+  updateButtons();
+  showMessage(responseProblem());   // board.js: "" if the response is fine
   document.getElementById("result").textContent = "";
 
   // list of situations
@@ -322,24 +333,14 @@ async function download(format, extension) {
 // ---------------------------------------------------------------------------
 // Start: connect the buttons, read the situations from the address.
 
-document.getElementById("add-form").onsubmit = function (event) {
-  event.preventDefault();   // do not reload the page
-  addSituation(document.getElementById("situation-input").value);
-};
-// Tab in the empty input field takes the example text (placeholder) over
-// as real input. In a field that is not empty, Tab works as usual
-// (it moves on to the next button).
-document.getElementById("situation-input").onkeydown = function (event) {
-  const input = event.target;
-  if (event.key === "Tab" && !event.shiftKey && input.value === "") {
-    event.preventDefault();   // stay in the field
-    input.value = input.placeholder;
-  }
+document.getElementById("add-button").onclick = function () {
+  addSituation(boardText());   // board.js, e.g. "acde:12"
 };
 document.getElementById("undo-button").onclick = function () {
   setSituations(situations.slice(0, situations.length - 1));
 };
 document.getElementById("reset-button").onclick = function () {
+  clearBoard();
   setSituations([]);
 };
 document.getElementById("codes-button").onclick = function () {
@@ -366,4 +367,8 @@ let start = [];
 if (location.hash.startsWith("#s=") && location.hash.length > 3) {
   start = decodeURIComponent(location.hash.substring(3)).split(",");
 }
-setSituations(start);
+// Wait until board.js is loaded, too (setSituations needs its functions):
+// "DOMContentLoaded" comes after all scripts with `defer` have run.
+document.addEventListener("DOMContentLoaded", function () {
+  setSituations(start);
+});

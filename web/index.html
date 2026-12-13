@@ -22,13 +22,15 @@
   <section>
     <h2>Description</h2>
     <p class="hint">
-      Drag colors from the palette onto the four slots (or tap a color, then a
-      slot), choose the response and press Add.
-      ● (black): a peg with the right color at the right position;
-      ○ (white): a peg with the right color at a wrong position.
-      The field shows the situation as text, e.g. <code>aabb:10</code>
-      (a = white, b = yellow, c = red, d = green, e = blue, f = black);
-      you can also type it there.
+      Drag colors from the palette onto the four slots of the code (or tap a
+      color, then a slot), put the black and white pegs of the response the
+      same way, and press Add.
+      Black: a peg with the right color at the right position;
+      white: a peg with the right color at a wrong position.
+      Below the board, the situation is shown as text, e.g. <code>aabb:10</code>:
+      the colors as letters (a = white, b = yellow, c = red, d = green,
+      e = blue, f = black, _ = empty), then the number of black and of
+      white pegs.
     </p>
     <!-- a separate page with more information (info.html) -->
     <button type="button" id="info-button">More information</button>
@@ -40,28 +42,28 @@
   <section>
     <h2>Build Situations</h2>
     <button type="button" id="reset-button" title="new game">New</button>
-    <!-- the board (board.js): drag a color from the palette onto a slot,
-         or tap the color, then the slot; choose the response -->
+    <!-- the board (board.js): drag a peg from a palette onto a slot, or tap
+         the peg, then the slot. A grid of 3 columns (style.css):
+           Code      palette of the 6 colors   4 slots
+           Response  black and white peg       4 small slots, 2 x 2
+         All parts are filled by board.js. -->
     <div id="board">
-      <div id="palette"></div>   <!-- the six colors, 2 columns x 3 rows -->
-      <div id="slots-row">
-        <div id="slots"></div>
-        <!-- not needed: colors can be dragged out of the slots one by one
-        <button type="button" id="clear-button">Clear</button>
-        -->
-      </div>
+      <span class="board-label">Code</span>
+      <div id="palette" class="palette"></div>
+      <div id="slots"></div>
+      <span class="board-label">Response</span>
+      <div id="key-palette" class="palette"></div>
+      <div id="key-slots"></div>
     </div>
-    <div id="response-row">
-      <label>Response
-        <select id="response-select"></select>   <!-- filled by board.js -->
-      </label>
-      <span id="response-pegs"></span>           <!-- filled by board.js -->
-    </div>
-    <form id="add-form">
-      <input id="situation-input" placeholder="aabb:10" size="10" autocomplete="off">
-      <button type="submit">Add</button>
+    <!-- not needed: pegs can be dragged out of the slots one by one
+    <button type="button" id="clear-button">Clear</button>
+    -->
+    <!-- the board as text, e.g. "c_b_:10" (only shown, written by board.js) -->
+    <div id="add-row">
+      <output id="situation-text" title="the board as text: colors a to f, then black and white pegs"></output>
+      <button type="button" id="add-button">Add</button>
       <button type="button" id="undo-button">Undo</button>
-    </form>
+    </div>
     <ol id="situation-list"></ol>
     <p id="message"></p>
     <p id="status"></p>
@@ -75,7 +77,7 @@
     <div id="analysis-buttons">
       <div><button type="button" id="codes-button">Show valid codes</button></div>
       <div>
-        <button type="button" id="rank-button">Rank next guesses</button>
+        <button type="button" id="rank-button">Rank next moves</button>
         <select id="rank-count">
           <option value="20">best 20</option>
           <option value="all">all</option>

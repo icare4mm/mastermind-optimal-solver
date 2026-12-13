@@ -1,32 +1,45 @@
-// The board of the page: the six colors (the "palette", 2 x 3) and the
-// four slots of the guess. A color is put into a slot in two ways:
-//   - drag it from the palette onto a slot (mouse or finger), or
+// The board of the page, in two rows:
+//   Code      the six colors (the "palette", 2 x 3) and the four slots of
+//             the guess,
+//   Response  a black and a white peg (the "key palette") and four small
+//             slots (2 x 2) for the response.
+// A peg is put into a slot in two ways:
+//   - drag it from a palette onto a slot of its row (mouse or finger), or
 //   - tap (click) it in the palette, then tap the slot.
-// A color in a slot can be dragged onto another slot (it moves there) or
-// out of the board (the slot is empty again). A tap on a filled slot with
-// no color chosen empties the slot, too.
-// Below the slots, a list gives the response (X and O). The board and the
-// response are written into the input field as text ("acde:12").
+// A peg in a slot can be dragged onto another slot of its row (it moves
+// there) or out of the board (the slot is empty again). A tap on a filled
+// slot with no peg chosen empties the slot, too.
+// The board is shown as text below it ("acde:12", see boardText).
 //
 // Dragging uses "pointer events": one kind of event for mouse, finger and
 // pen (pointerdown, pointermove, pointerup). The older HTML5 drag and drop
 // (draggable, dragstart, drop) does not work with fingers on phones.
 // Taps are found with the same events: a press without moving is a tap.
 //
-// The colors are letters as everywhere else ("a" = white ... "f" = black);
-// the slots keep their letter in slot.dataset.letter ("" = empty).
+// The colors are letters as everywhere else ("a" = white ... "f" = black).
+// Every peg and slot keeps two things in its `dataset`:
+//   letter   its color ("" = an empty slot),
+//   group    its row: "code" or "key" (a peg can only go into a slot of
+//            its own row).
+// The response pegs use the letters of the colors, too: "f" = black (right
+// color, right position), "a" = white (right color, wrong position).
 
 const LETTERS = ["a", "b", "c", "d", "e", "f"];
 const COLOR_NAMES = ["white", "yellow", "red", "green", "blue", "black"];
+const KEY_LETTERS = ["f", "a"];   // black left, white right
+const KEY_NAMES = ["black: right color, right position",
+                   "white: right color, wrong position"];
 
 // Distance in pixels the pointer must move before a press counts as dragging.
 const DRAG_DISTANCE = 5;
 
-let chosen = "";   // color chosen by a tap, "" = none
+let chosen = "";        // peg chosen by a tap, "" = none
+let chosenGroup = "";   // its row: "code" or "key"
 
 // While the pointer is pressed: what is going on. null = nothing.
-//   source   the element pressed: a peg in the palette or a slot
+//   source   the element pressed: a peg in a palette or a slot
 //   letter   its color ("" for an empty slot)
+//   group    its row: "code" or "key"
 //   startX, startY   where the press started
 //   peg      the peg that follows the pointer (null until it moves)
 let press = null;
@@ -34,45 +47,82 @@ let press = null;
 // ---------------------------------------------------------------------------
 // Building the board
 
+// The CSS classes of a peg or slot of row `group` with color `letter`
+// ("" = an empty slot): "big" pegs in the code row, small "key" pegs in
+// the response row.
+function pegClasses(group, letter) {
+  const size = group === "code" ? "big" : "key";
+  if (letter === "") {
+    return "slot " + size;
+  }
+  return "slot peg " + size + " color-" + letter;
+}
+
+// Makes a peg of a palette that can be pressed.
+function palettePeg(group, letter, title) {
+  const span = pegSpan(letter);   // pegSpan: see app.js
+  span.classList.add(group === "code" ? "big" : "key");
+  span.title = title;
+  span.dataset.letter = letter;
+  span.dataset.group = group;
+  span.onpointerdown = pointerDown;
+  return span;
+}
+
 // Puts the six colors into the palette. The palette is a grid of 2 columns
 // and 3 rows (style.css): the colors fill it row by row,
 //   white  yellow
 //   red    green
 //   blue   black
+// Each color sits in a cell together with its letter, as a small hint at
+// the lower right of the peg.
 function buildPalette() {
   const palette = document.getElementById("palette");
   for (let i = 0; i < LETTERS.length; i++) {
-    const span = pegSpan(LETTERS[i]);   // pegSpan: see app.js
-    span.classList.add("big");
-    span.title = COLOR_NAMES[i] + " (" + LETTERS[i] + ")";
-    span.dataset.letter = LETTERS[i];
-    span.onpointerdown = pointerDown;
-    palette.appendChild(span);
+    const span = palettePeg("code", LETTERS[i], COLOR_NAMES[i] + " (" + LETTERS[i] + ")");
+    const letter = document.createElement("span");
+    letter.className = "letter";
+    letter.textContent = LETTERS[i];
+    const cell = document.createElement("span");
+    cell.className = "cell";
+    cell.appendChild(span);
+    cell.appendChild(letter);
+    palette.appendChild(cell);
   }
 }
 
-// The four empty slots.
-function buildSlots() {
-  const slots = document.getElementById("slots");
+// Puts the black and the white peg into the key palette (side by side).
+function buildKeyPalette() {
+  const palette = document.getElementById("key-palette");
+  for (let i = 0; i < KEY_LETTERS.length; i++) {
+    palette.appendChild(palettePeg("key", KEY_LETTERS[i], KEY_NAMES[i]));
+  }
+}
+
+// Four empty slots of row `group` into the element with the id `id`.
+function buildSlots(id, group) {
+  const slots = document.getElementById(id);
   for (let i = 0; i < 4; i++) {
     const slot = document.createElement("span");
-    slot.className = "slot";
+    slot.className = pegClasses(group, "");
     slot.dataset.letter = "";
+    slot.dataset.group = group;
     slot.onpointerdown = pointerDown;
     slots.appendChild(slot);
   }
 }
 
 // ---------------------------------------------------------------------------
-// Pressing, dragging, releasing (for the palette and the slots)
+// Pressing, dragging, releasing (for the palettes and the slots)
 
-// The pointer goes down on a peg of the palette or on a slot.
+// The pointer goes down on a peg of a palette or on a slot.
 function pointerDown(event) {
   event.preventDefault();   // no text selection, no scrolling
   const source = event.currentTarget;
   press = {
     source: source,
     letter: source.dataset.letter,
+    group: source.dataset.group,
     startX: event.clientX,
     startY: event.clientY,
     peg: null,
@@ -96,10 +146,10 @@ function pointerMove(event) {
       return;
     }
     press.peg = pegSpan(press.letter);
-    press.peg.classList.add("big", "dragged");
+    press.peg.className = pegClasses(press.group, press.letter) + " dragged";
     document.body.appendChild(press.peg);
     if (press.source.classList.contains("slot")) {
-      setSlot(press.source, "");   // the color is taken out of the slot
+      setSlot(press.source, "");   // the peg is taken out of the slot
     }
   }
   // The center of the peg follows the pointer.
@@ -119,24 +169,30 @@ function pointerUp(event) {
   source.onpointercancel = null;
 
   if (press.peg !== null) {
-    // A drag: on a slot, the slot gets the color. Elsewhere the color is
-    // just gone (from a slot: dragged out of the board).
+    // A drag: on a slot of the same row, the slot gets the peg. Elsewhere
+    // the peg is just gone (from a slot: dragged out of the board).
     press.peg.remove();
     // Which element is under the pointer? (The dragged peg is gone, so it
     // does not hide the slot.)
     const target = document.elementFromPoint(event.clientX, event.clientY);
-    if (target !== null && target.classList.contains("slot")) {
+    if (target !== null && target.classList.contains("slot") &&
+        target.dataset.group === press.group) {
       setSlot(target, press.letter);
     }
   } else if (distance(event) >= DRAG_DISTANCE) {
     // Pressed on an empty slot and moved away: neither a drag nor a tap.
   } else if (source.classList.contains("slot")) {
-    // A tap on a slot: put the chosen color in, or, with no color chosen,
-    // empty the slot.
-    setSlot(source, chosen);
+    // A tap on a slot: put the chosen peg in, or, with no peg chosen,
+    // empty the slot. (A peg of the other row chosen: nothing happens.)
+    if (chosen === "") {
+      setSlot(source, "");
+    } else if (chosenGroup === press.group) {
+      setSlot(source, chosen);
+    }
+  } else if (chosen === press.letter && chosenGroup === press.group) {
+    choose("", "");   // a second tap on the chosen peg: unchoose
   } else {
-    // A tap on the palette: choose this color (a second tap: unchoose).
-    choose(chosen === press.letter ? "" : press.letter);
+    choose(press.letter, press.group);   // a tap on a palette: choose
   }
   press = null;
 }
@@ -147,22 +203,25 @@ function distance(event) {
   return Math.abs(event.clientX - press.startX) + Math.abs(event.clientY - press.startY);
 }
 
-// Marks the color `letter` in the palette as chosen ("" = none).
-function choose(letter) {
+// Marks the peg `letter` of row `group` in its palette as chosen
+// ("" = none).
+function choose(letter, group) {
   chosen = letter;
-  const pegs = document.getElementById("palette").children;
+  chosenGroup = group;
+  const pegs = document.querySelectorAll(".palette .peg");
   for (let i = 0; i < pegs.length; i++) {
-    pegs[i].classList.toggle("chosen", pegs[i].dataset.letter === letter);
+    const isChosen = pegs[i].dataset.letter === letter && pegs[i].dataset.group === group;
+    pegs[i].classList.toggle("chosen", isChosen);
   }
 }
 
 // ---------------------------------------------------------------------------
-// The guess on the board
+// The guess and the response on the board
 
 // Gives the slot the color `letter` ("" = empty).
 function setSlot(slot, letter) {
   slot.dataset.letter = letter;
-  slot.className = letter === "" ? "slot" : "slot peg big color-" + letter;
+  slot.className = pegClasses(slot.dataset.group, letter);
   boardChanged();
 }
 
@@ -171,44 +230,20 @@ function setBoard(code) {
   const slots = document.getElementById("slots").children;
   for (let i = 0; i < slots.length; i++) {
     slots[i].dataset.letter = code[i];
-    slots[i].className = "slot peg big color-" + code[i];
+    slots[i].className = pegClasses("code", code[i]);
   }
   boardChanged();
 }
 
-// Empties the board, sets the response to 0 0, empties the input field.
+// Empties the board: the code and the response.
 function clearBoard() {
-  const slots = document.getElementById("slots").children;
+  const slots = document.querySelectorAll("#slots .slot, #key-slots .slot");
   for (let i = 0; i < slots.length; i++) {
     slots[i].dataset.letter = "";
-    slots[i].className = "slot";
+    slots[i].className = pegClasses(slots[i].dataset.group, "");
   }
-  choose("");
-  document.getElementById("response-select").value = "00";
+  choose("", "");
   boardChanged();
-}
-
-// ---------------------------------------------------------------------------
-// The response
-
-// Fills the list with the possible responses "XO", e.g. "12" = 1 X, 2 O.
-// X + O can be at most 4 (there are only 4 pegs), and X = 3 with O = 1 is
-// impossible (if 3 pegs are right, the 4th cannot be right at another
-// place). "40" is left out: the secret is found, nothing to analyze.
-// That gives 13 responses: 00 01 02 03 04 10 11 12 13 20 21 22 30.
-function buildResponses() {
-  const select = document.getElementById("response-select");
-  for (let x = 0; x <= 3; x++) {
-    for (let o = 0; x + o <= 4; o++) {
-      if (x === 3 && o === 1) {
-        continue;
-      }
-      const option = document.createElement("option");
-      option.value = "" + x + o;
-      option.textContent = responsePegs(x, o);
-      select.appendChild(option);
-    }
-  }
 }
 
 // The code on the board, e.g. "acde"; "" if a slot is still empty.
@@ -224,56 +259,70 @@ function boardCode() {
   return code;
 }
 
-// The response as pegs of the game: x black and o white circles,
-// e.g. "●○○" for 12; "–" for 00. (A list entry can only show text, no
-// HTML; these circles are characters of Unicode: U+25CF and U+25CB.)
-function responsePegs(x, o) {
-  if (x + o === 0) {
-    return "–";
-  }
-  return "●".repeat(x) + "○".repeat(o);
-}
-
-// The board and the response as text in the input field, e.g. "acde:12"
-// (Add then sends the field, see app.js). If a slot is still empty, the
-// field is empty, so it never shows a code that is not on the board.
-function boardChanged() {
-  const code = boardCode();
-  const input = document.getElementById("situation-input");
-  if (code !== "") {
-    input.value = code + ":" + document.getElementById("response-select").value;
-  } else {
-    input.value = "";
-  }
-  showResponsePegs();
-}
-
-// Shows the chosen response next to the list as 4 small pegs, 2 x 2:
-// first the black ones, then the white ones, then empty holes.
-function showResponsePegs() {
-  const value = document.getElementById("response-select").value;
-  const x = Number(value[0]);
-  const o = Number(value[1]);
-  const box = document.getElementById("response-pegs");
-  box.textContent = "";
-  for (let i = 0; i < 4; i++) {
-    const peg = document.createElement("span");
-    if (i < x) {
-      peg.className = "peg color-f";
-    } else if (i < x + o) {
-      peg.className = "peg color-a";
-    } else {
-      peg.className = "slot";
+// The response on the board as "XO", e.g. "12" = 1 black (X), 2 white (O).
+// Where the pegs sit in the 2 x 2 slots does not matter.
+function boardResponse() {
+  const slots = document.getElementById("key-slots").children;
+  let x = 0;
+  let o = 0;
+  for (let i = 0; i < slots.length; i++) {
+    if (slots[i].dataset.letter === "f") {
+      x++;
+    } else if (slots[i].dataset.letter === "a") {
+      o++;
     }
-    box.appendChild(peg);
   }
+  return "" + x + o;
+}
+
+// What is wrong with the response on the board, "" = nothing.
+// X = 3 with O = 1 is impossible: if 3 pegs are right, the 4th cannot be
+// right at another place. X = 4: the secret is found, nothing to analyze.
+function responseProblem() {
+  const response = boardResponse();
+  if (response === "31") {
+    return "3 black and 1 white is impossible: if 3 pegs are right, the 4th cannot be right at another place.";
+  }
+  if (response === "40") {
+    return "4 black: the code is found, there is nothing left to analyze.";
+  }
+  return "";
+}
+
+// True if the board holds a situation that can be added: a full code and
+// a possible response.
+function boardReady() {
+  return boardCode() !== "" && responseProblem() === "";
+}
+
+// The board as text, e.g. "acde:12"; an empty slot is shown as "_",
+// e.g. "a_c_:12". (Add sends this text, see app.js.)
+function boardText() {
+  const slots = document.getElementById("slots").children;
+  let text = "";
+  for (let i = 0; i < slots.length; i++) {
+    if (slots[i].dataset.letter === "") {
+      text += "_";
+    } else {
+      text += slots[i].dataset.letter;
+    }
+  }
+  return text + ":" + boardResponse();
+}
+
+// Called after every change of the board: shows the board as text, tells
+// what is wrong with the response, enables or disables the buttons.
+function boardChanged() {
+  document.getElementById("situation-text").textContent = boardText();
+  showMessage(responseProblem());   // app.js
+  updateButtons();                  // app.js
 }
 
 buildPalette();
-buildSlots();
-buildResponses();
-showResponsePegs();
+buildKeyPalette();
+buildSlots("slots", "code");
+buildSlots("key-slots", "key");
+document.getElementById("situation-text").textContent = boardText();
 // The button "Clear" is not on the page any more (see index.html); the
 // board is still cleared after Add (clearBoard, called in app.js).
 // document.getElementById("clear-button").onclick = clearBoard;
-document.getElementById("response-select").onchange = boardChanged;
