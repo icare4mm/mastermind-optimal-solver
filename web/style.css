@@ -6,7 +6,7 @@ body {
   margin: 1em auto;
   padding: 0 1em;
   line-height: 1.5;            /* space between lines */
-  background-color: #FFF5EE;   /* SeaShell */
+  background-color: PapayaWhip;  /* a light beige */
 }
 
 /* buttons, input field and selection list a bit higher */
@@ -47,30 +47,32 @@ span.code {
   box-shadow: -1px 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-/* Buttons of the same width: the small ones at the board, the larger
-   ones of the analysis (one per row) */
-#add-row button, #reset-button {
-  width: 5em;
-}
-#add-row {
+#add-row {                     /* the text of the move, below it Add */
   display: flex;
-  align-items: center;
-  gap: 0.3em;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
 }
-#situation-text {              /* the board as text: only shown, not typed */
+#situation-text {              /* the move as text: only shown, not typed */
   display: inline-block;
   font-family: Consolas, "Courier New", monospace;
   padding: 0.2em 0.6em;
-  margin-right: 0.3em;
   background-color: rgba(0, 0, 0, 0.06);   /* a light gray box */
   border: 1px solid #bbb;
   border-radius: 0.3em;
   letter-spacing: 0.1em;
 }
+#situation-text[hidden] {      /* hidden (index.html): the rule above must
+                                  not show it again */
+  display: none;
+}
 #analysis-buttons div {
   margin-bottom: 0.5em;
 }
-#analysis-buttons button, #export-buttons button, #info-button {
+/* All buttons have the same standard width (the selection list next to
+   "Rank next moves" and the two Download buttons sit beside them). */
+#analysis-buttons button, #export-buttons button, #info-button,
+#reset-button, #add-button, #undo-button {
   width: 11em;
 }
 #export-buttons button {
@@ -78,12 +80,15 @@ span.code {
 }
 
 /* The board (board.js): a grid of 3 columns and 2 rows,
-     Code      palette of the 6 colors   4 slots
+     Move      palette of the 6 colors   4 slots
      Response  black and white peg       4 small slots, 2 x 2
-   so the labels, the palettes and the slots stand below each other. */
+   so the labels, the palettes and the slots stand below each other.
+   The labels get a fixed width (5em), so the game board below
+   (#situation-list) can start exactly where the palettes start:
+   5em + the space between the columns. */
 #board {
   display: grid;
-  grid-template-columns: auto auto auto;
+  grid-template-columns: 5em auto auto;
   justify-content: start;      /* the columns as narrow as their content */
   justify-items: start;
   align-items: center;
@@ -124,13 +129,13 @@ span.code {
   gap: 0.3em;
 }
 .big {                         /* pegs and slots of the code */
-  width: 2.2em;
-  height: 2.2em;
+  width: 1.8em;
+  height: 1.8em;
   margin: 0;
 }
 .key {                         /* pegs and slots of the response: smaller */
-  width: 1.3em;
-  height: 1.3em;
+  width: 1.1em;
+  height: 1.1em;
   margin: 0;
 }
 .peg.key {                     /* ... and flatter: only a weak highlight */
@@ -171,6 +176,59 @@ span.code {
 .color-e { background-color: #1c7ed6; }   /* blue */
 .color-f { background-color: #000000; }   /* black */
 
+/* The situations added so far, as a game board of wood (app.js,
+   setSituations): one row per situation,
+     number   code (4 pegs)   response (black and white pegs, 2 x 2) */
+#situation-list {
+  display: inline-block;       /* as wide as the rows, not the whole page */
+  list-style: none;            /* the numbers come from app.js */
+  /* left: where the palettes start (see #board: 5em + 1.5em) */
+  margin: 1em 0 0 6.5em;
+  padding: 0.4em 0.8em;
+  background-color: #b07a4f;   /* a medium wood brown */
+  border: 1px solid #6b4226;   /* a simple dark frame */
+  border-radius: 0.3em;
+}
+#situation-list:empty {        /* no situation yet: no board */
+  display: none;
+}
+#situation-list li {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.35em 0;
+}
+#situation-list li + li {      /* a thin groove between the rows */
+  border-top: 1px solid rgba(0, 0, 0, 0.2);
+}
+.row-number {
+  width: 1.2em;
+  text-align: right;
+  font-size: 0.8em;
+  color: rgba(255, 255, 255, 0.7);
+}
+#situation-list .code .peg {   /* the code: a bit bigger than elsewhere */
+  width: 1.4em;
+  height: 1.4em;
+  margin-right: 0.3em;
+}
+.key-pegs {                    /* the response: 2 x 2 small pegs */
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.15em;
+}
+.key-pegs .peg, .key-pegs .hole {
+  width: 0.7em;
+  height: 0.7em;
+  margin: 0;
+}
+.hole {                        /* an empty hole in the wood */
+  display: inline-block;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.5);
+}
+
 .hint {
   color: #555;
 }
@@ -187,6 +245,7 @@ hr {                           /* the line between the sections */
 
 #status {
   font-weight: bold;
+  margin-left: 6.5em;          /* below the game board (see #situation-list) */
 }
 
 /* list of codes: several codes per line, with space between them */
@@ -218,6 +277,9 @@ td.code {
   #board {
     gap: 1em 0.8em;
   }
+  #situation-list, #status {   /* 5em + 0.8em, as #board above */
+    margin-left: 5.8em;
+  }
   .palette {
     gap: 0.3em 0.45em;
   }
@@ -225,8 +287,8 @@ td.code {
     gap: 0.3em;
   }
   .big {
-    width: 1.9em;
-    height: 1.9em;
+    width: 1.6em;
+    height: 1.6em;
   }
 }
 td.code a {

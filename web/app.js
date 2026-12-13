@@ -67,18 +67,20 @@ async function setSituations(list) {
   showMessage(responseProblem());   // board.js: "" if the response is fine
   document.getElementById("result").textContent = "";
 
-  // list of situations
+  // the situations as rows of a game board (style.css: brown, with a frame):
+  //   number   code (4 pegs)   response (black and white pegs, 2 x 2)
   const ol = document.getElementById("situation-list");
   ol.textContent = "";
   for (let i = 0; i < situations.length; i++) {
-    // "aabb:10": the code in bold (see style.css), then the response
-    const parts = situations[i].split(":");
+    const parts = situations[i].split(":");   // "aabb:10" -> "aabb", "10"
     const li = document.createElement("li");
-    li.className = "code";
+    const number = document.createElement("span");
+    number.className = "row-number";
+    number.textContent = i + 1;
+    li.appendChild(number);
     li.appendChild(codeSpan(parts[0]));
-    if (parts.length > 1) {
-      li.appendChild(document.createTextNode(":" + parts.slice(1).join(":")));
-    }
+    // (an address typed by hand may lack the response: then only holes)
+    li.appendChild(keyPegsSpan(parts.length > 1 ? parts[1] : ""));
     ol.appendChild(li);
   }
 
@@ -260,6 +262,28 @@ function codeSpan(code) {
     span.appendChild(pegSpan(code[i]));
   }
   return span;
+}
+
+// A response, e.g. "12", as small pegs in a 2 x 2 box, as on a game board:
+// first the black ones (X), then the white ones (O), then empty holes.
+function keyPegsSpan(response) {
+  const x = Number(response[0]);
+  const o = Number(response[1]);
+  const box = document.createElement("span");
+  box.className = "key-pegs";
+  box.title = x + " black, " + o + " white";
+  for (let i = 0; i < 4; i++) {
+    if (i < x) {
+      box.appendChild(pegSpan("f"));   // black
+    } else if (i < x + o) {
+      box.appendChild(pegSpan("a"));   // white
+    } else {
+      const hole = document.createElement("span");
+      hole.className = "hole";
+      box.appendChild(hole);
+    }
+  }
+  return box;
 }
 
 // One peg of color `letter` ("a" to "f").

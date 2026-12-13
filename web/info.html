@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   More information about the Mastermind Game Analyzer. The button
-  "More information" of index.html leads here. The server (src/server.rs)
+  "Read more ..." of index.html leads here. The server (src/server.rs)
   delivers it as /info.html.
 -->
 <html lang="en">
@@ -40,6 +40,36 @@
       finds the secret code with the fewest guesses on average. From the
       start of the game this takes 4.3403 guesses on average (5625 guesses
       for all 1296 codes).
+    </p>
+  </section>
+
+  <section>
+    <h2>A game board in the address</h2>
+    <p>
+      The address of the analyzer always holds the moves on the game board,
+      after <code>#s=</code>. So a board can be bookmarked or sent to
+      someone, and a whole board can be typed in directly. Each move is
+      written as text: the four colors as letters (a = white, b = yellow,
+      c = red, d = green, e = blue, f = black), a colon, then the number of
+      black and the number of white pegs of the response. Several moves are
+      separated by commas.
+    </p>
+    <ul>
+      <li>
+        One move, white white yellow yellow, response 1 black, 0 white:<br>
+        <a href="./#s=aabb:10"><code>#s=aabb:10</code></a>
+        (256 codes are left)
+      </li>
+      <li>
+        Three moves: white white yellow yellow (1 black), white yellow red
+        green (1 black, 2 white), red green blue black (3 white):<br>
+        <a href="./#s=aabb:10,abcd:12,cdef:03"><code>#s=aabb:10,abcd:12,cdef:03</code></a>
+        (8 codes are left)
+      </li>
+    </ul>
+    <p>
+      Put this at the end of the address of the analyzer (instead of what
+      follows <code>#</code> there), or click an example.
     </p>
   </section>
 
