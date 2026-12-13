@@ -6,7 +6,7 @@ body {
   margin: 1em auto;
   padding: 0 1em;
   line-height: 1.5;            /* space between lines */
-  background-color: #CAE1FF;   /* LightSteelBlue1 (X11 color, no CSS name) */
+  background-color: PapayaWhip;  /* a light beige */
 }
 
 /* buttons, input field and selection list a bit higher */
@@ -20,24 +20,249 @@ code, .code, .codes, table, input {
   font-family: Consolas, "Courier New", monospace;
 }
 
-/* codes in the list of situations and in the tree: bold */
-#situation-list span.code, .tree span.code {
-  font-weight: bold;
+/* A code: four colored pegs (see codeSpan in app.js). */
+span.code {
+  display: inline-block;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.peg {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.15em;
+  border-radius: 50%;          /* a square with round corners = a circle */
+  /* a light edge, so that white is visible: black at 25 % opacity, so it
+     takes on a bit of the peg's own color */
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  vertical-align: middle;
+  /* Light from the upper right makes the peg look round (3D):
+     a white highlight at the upper right that fades out, and a shade
+     toward the edge at the lower left. Both are drawn over the color
+     (background-color of .color-a to .color-f). */
+  background-image:
+    radial-gradient(circle at 68% 30%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 68% 30%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.35) 100%);
+  /* a small shadow at the lower left, away from the light */
+  box-shadow: -1px 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-/* the example text in the empty input field: pale, so it does not look
-   like real input */
-input::placeholder {
-  color: #bbb;
+#add-row {                     /* the text of the move, below it Add */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+#situation-text {              /* the move as text: only shown, not typed */
+  display: inline-block;
+  font-family: Consolas, "Courier New", monospace;
+  padding: 0.2em 0.6em;
+  background-color: rgba(0, 0, 0, 0.06);   /* a light gray box */
+  border: 1px solid #bbb;
+  border-radius: 0.3em;
+  letter-spacing: 0.1em;
+}
+#situation-text[hidden] {      /* hidden (index.html): the rule above must
+                                  not show it again */
+  display: none;
+}
+#analysis-buttons div {
+  margin-bottom: 0.5em;
+}
+/* All buttons have the same standard width (the selection list next to
+   "Rank next moves" and the two Download buttons sit beside them). */
+#analysis-buttons button, #export-buttons button, #info-button,
+#reset-button, #add-button, #undo-button {
+  width: 11em;
+}
+#export-buttons button {
+  margin: 0 0.5em 0.5em 0;
+}
+
+/* The board (board.js): a grid of 3 columns and 2 rows,
+     Move      palette of the 6 colors   4 slots
+     Response  black and white peg       4 small slots, 2 x 2
+   so the labels, the palettes and the slots stand below each other.
+   The labels get a fixed width (5em), so the game board below
+   (#situation-list) can start exactly where the palettes start:
+   5em + the space between the columns. */
+#board {
+  display: grid;
+  grid-template-columns: 5em auto auto;
+  justify-content: start;      /* the columns as narrow as their content */
+  justify-items: start;
+  align-items: center;
+  gap: 1em 1.5em;              /* space between the rows, the columns */
+  margin: 1em 0;
+}
+.palette {                     /* a grid: 2 columns, the rows follow */
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.3em 0.6em;            /* space between the pegs: rows, columns */
+  padding: 0.4em;
+  border: 1px solid #999;      /* a thin gray frame ... */
+  border-radius: 0.5em;        /* ... with slightly rounded corners */
+}
+.palette .peg {
+  cursor: grab;
+  touch-action: none;          /* a finger on a peg drags, does not scroll */
+}
+#palette .cell {               /* a peg with its letter at the lower right */
+  display: flex;
+  align-items: flex-end;
+  gap: 0.1em;
+}
+#palette .letter {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.75em;
+  line-height: 1;
+  color: #777;
+  user-select: none;           /* not selected while dragging */
+}
+#slots {
+  display: flex;
+  gap: 0.5em;
+}
+#key-slots {                   /* the response: 2 x 2 small slots, as on a board */
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.3em;
+}
+.big {                         /* pegs and slots of the code */
+  width: 1.8em;
+  height: 1.8em;
+  margin: 0;
+}
+.key {                         /* pegs and slots of the response: smaller */
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+}
+/* The response pegs, as in the original game: a flat top with a small
+   dent in the middle. The peg itself stays flat (no highlight); the dent
+   is drawn by "::after", an extra element the browser puts inside the
+   peg: a smaller circle in the middle, so a flat ring is left around it.
+   The light comes from the upper right, as for the other pegs, but in a
+   dent it falls the other way: the inner wall at the upper right lies in
+   the shadow, the inner wall at the lower left catches the light.
+   "inset" box shadows are drawn inside: an offset of (-x, +y) puts the
+   dark one at the top and right, (+x, -y) the light one at the bottom
+   and left. */
+.peg.key, .slot.peg.key, .key-pegs .peg {
+  background-image: none;
+  box-shadow: -1px 1px 1px rgba(0, 0, 0, 0.3);   /* its shadow on the board */
+}
+.peg.key, .key-pegs .peg {
+  position: relative;          /* the dent is placed relative to the peg */
+}
+.peg.key::after, .key-pegs .peg::after {
+  content: "";                 /* without content, ::after is not drawn */
+  position: absolute;
+  left: 15%;                   /* a circle of 70 % of the size, in the middle */
+  top: 15%;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  box-shadow:
+    inset -1px 1px 2px rgba(0, 0, 0, 0.45),
+    inset 1px -1px 1px rgba(255, 255, 255, 0.35);
+}
+.slot {                        /* an empty slot: a hole */
+  display: inline-block;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  background-color: rgba(0, 0, 0, 0.08);
+  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  touch-action: none;          /* a finger on a slot drags, does not scroll */
+}
+.slot.peg {                    /* a filled slot: looks like the other pegs */
+  box-shadow: -1px 1px 2px rgba(0, 0, 0, 0.35);
+}
+.peg.chosen {                  /* the color chosen by a tap */
+  outline: 3px solid #333;
+  outline-offset: 2px;
+}
+.peg.dragged {                 /* the peg that follows the pointer */
+  position: fixed;
+  pointer-events: none;        /* so the slot below it can be found */
+  z-index: 10;
+}
+
+/* The six colors: a to f */
+.color-a { background-color: #ffffff; }   /* white */
+.color-b { background-color: #ffd43b; }   /* yellow */
+.color-c { background-color: #e03131; }   /* red */
+.color-d { background-color: #2f9e44; }   /* green */
+.color-e { background-color: #1c7ed6; }   /* blue */
+.color-f { background-color: #000000; }   /* black */
+
+/* The situations added so far, as a game board of wood (app.js,
+   setSituations): one row per situation,
+     number   code (4 pegs)   response (black and white pegs, 2 x 2) */
+#situation-list {
+  display: inline-block;       /* as wide as the rows, not the whole page */
+  list-style: none;            /* the numbers come from app.js */
+  /* left: where the palettes start (see #board: 5em + 1.5em) */
+  margin: 1em 0 0 6.5em;
+  padding: 0.4em 0.8em;
+  background-color: #b07a4f;   /* a medium wood brown */
+  border: 1px solid #6b4226;   /* a simple dark frame */
+  border-radius: 0.3em;
+}
+#situation-list:empty {        /* no situation yet: no board */
+  display: none;
+}
+#situation-list li {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.35em 0;
+}
+#situation-list li + li {      /* a thin groove between the rows */
+  border-top: 1px solid rgba(0, 0, 0, 0.2);
+}
+.row-number {
+  width: 1.2em;
+  text-align: right;
+  font-size: 0.8em;
+  color: rgba(255, 255, 255, 0.7);
+}
+#situation-list .code .peg {   /* the code: a bit bigger than elsewhere */
+  width: 1.4em;
+  height: 1.4em;
+  margin-right: 0.3em;
+}
+.key-pegs {                    /* the response: 2 x 2 small pegs */
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.15em;
+}
+.key-pegs .peg, .key-pegs .hole {
+  width: 0.7em;
+  height: 0.7em;
+  margin: 0;
+}
+.key-pegs .peg::after {        /* the dent (see .peg.key), finer: small pegs */
+  box-shadow:
+    inset -1px 1px 1px rgba(0, 0, 0, 0.45),
+    inset 1px -1px 1px rgba(255, 255, 255, 0.3);
+}
+.hole {                        /* an empty hole in the wood */
+  display: inline-block;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .hint {
   color: #555;
 }
 
-section {
-  border-top: 1px solid #ccc;
-  margin-top: 1em;
+hr {                           /* the line between the sections */
+  border: 0;
+  border-top: 1px solid #999;
+  margin: 1.5em 0 0 0;
 }
 
 #message {
@@ -46,12 +271,14 @@ section {
 
 #status {
   font-weight: bold;
+  margin-left: 6.5em;          /* below the game board (see #situation-list) */
 }
 
-/* list of codes */
+/* list of codes: several codes per line, with space between them */
 .codes {
-  line-height: 1.6;
-  word-spacing: 0.5em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.2em;
 }
 
 /* ranking */
@@ -65,6 +292,30 @@ th, td {
 }
 td.code {
   text-align: left;
+}
+/* On a narrow screen (a phone, at most 30em = 480 pixels wide): less space
+   between the columns of the ranking, so the table fits. */
+@media (max-width: 30em) {
+  .ranking th, .ranking td {
+    padding: 0.2em 0.35em;
+  }
+  /* the board: a bit smaller and closer together, so it fits */
+  #board {
+    gap: 1em 0.8em;
+  }
+  #situation-list, #status {   /* 5em + 0.8em, as #board above */
+    margin-left: 5.8em;
+  }
+  .palette {
+    gap: 0.3em 0.45em;
+  }
+  #slots {
+    gap: 0.3em;
+  }
+  .big {
+    width: 1.6em;
+    height: 1.6em;
+  }
 }
 td.code a {
   cursor: pointer;
